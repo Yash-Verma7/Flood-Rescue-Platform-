@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  OPERATOR
+  ADMIN
+}
+
+enum EmergencyType {
+  MEDICAL
+  TRAPPED
+  FOOD_WATER
+  EVACUATION
+  OTHER
+}
+
+enum Urgency {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RequestStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  RESCUED
+  CANCELLED
+}
+
+enum ResourceType {
+  BOAT
+  RESCUE_TEAM
+  MEDICAL_UNIT
+  HELICOPTER
+  FOOD_SUPPLY
+}
+
+enum ResourceStatus {
+  AVAILABLE
+  DEPLOYED
+  MAINTENANCE
+}
+
+model User {
+  id               String          @id @default(cuid())
+  name             String
+  email            String          @unique
+  passwordHash     String
+  phone            String?
+  role             Role            @default(CITIZEN)
+  createdAt        DateTime        @default(now())
+  requests         RescueRequest[]
+  assignmentsGiven Assignment[]    @relation("AssignedBy")
+}
+
+model RescueRequest {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lat           Float
+  lng           Float
+  address       String
+  emergencyType EmergencyType
+  peopleCount   Int
+  urgency       Urgency
+  description   String
+  contactPhone  String
+  status        RequestStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  assignments   Assignment[]
+
+  @@index([status])
+  @@index([urgency])
+  @@index([userId])
+}
+
+model Resource {
+  id          String         @id @default(cuid())
+  name        String
+  type        ResourceType
+  capacity    Int
+  status      ResourceStatus @default(AVAILABLE)
+  baseLat     Float
+  baseLng     Float
+  createdAt   DateTime       @default(now())
+  assignments Assignment[]
+
+  @@index([status])
+}
+
+model Assignment {
+  id           String        @id @default(cuid())
+  requestId    String
+  request      RescueRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  resourceId   String
+  resource     Resource      @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  assignedById String
+  assignedBy   User          @relation("AssignedBy", fields: [assignedById], references: [id], onDelete: Cascade)
+  note         String?
+  createdAt    DateTime      @default(now())
+
+  @@index([requestId])
+  @@index([resourceId])
+}
